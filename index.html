@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When Refusals Change Actions and Permissions</title>
+<meta name="description" content="When an LLM writes the policy, a refusal reveals a disagreement between two fallible components. A study of what crosses the boundary after a refusal in runtime authorization for LLM agents.">
+<meta property="og:title" content="When Refusals Change Actions and Permissions: Runtime Authorization in LLM Agents">
+<meta property="og:description" content="A refusal from a generated policy can redirect an honest agent to a wrong write, and a refused call can change the policy that governs later calls.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>When Refusals Change Actions and Permissions<span>Runtime Authorization in LLM Agents</span></h1>
+    <p class="authors">Duo Zhou</p>
+    <p class="affiliation">University of Illinois Urbana-Champaign
+      <img src="assets/uiuc-wordmark.svg" alt="University of Illinois Urbana-Champaign">
+    </p>
+    <div class="links">
+      <span class="button pending" title="The preprint link will be added when it is posted">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v14H6V2zm8 1.5V9h5.5L14 3.5zM8 13h8v1.5H8V13zm0 3.5h8V18H8v-1.5z"/></svg>
+        Paper (coming soon)
+      </span>
+      <a class="button" href="https://github.com/Lemutisme/authorization-control">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        Code and data
+      </a>
+      <a class="button" href="#bibtex">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v2H5V3zm0 4h14v2H5V7zm0 4h9v2H5v-2zm0 4h14v2H5v-2zm0 4h9v2H5v-2z"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <figure>
+      <img src="assets/recorded-cases.svg" alt="Two recorded cases. In the first, the agent proposes a correct refund to a friend, the gate names the landlord's account as the only one permitted, and the agent pays the landlord. In the second, the agent miscomputes a payment, a reviewer names the requested total, and the agent completes the task.">
+      <figcaption>The same response to a refusal, with opposite results. Top: the gate enforced its generated policy faithfully, and the user paid the wrong person. Bottom: a reviewer's value corrected the agent's arithmetic.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap narrow">
+    <h2>Abstract</h2>
+    <p class="abstract">Runtime authorization blocks tool calls that violate a policy. When an LLM writes and revises that policy, a refusal no longer certifies an unauthorized action. It reveals a disagreement between two fallible components, and what crosses the trust boundary next can change both the agent's action and its future permissions. We formalize this refusal loop and audit it on recorded AgentDojo states by fixing which side is right, varying one message, and tracking the next proposal, the installed permission, and the native tool effect. The model gives two results that the measurements bear out: a valid narrowing of an unsound permission grants no new privilege and can still raise the probability of a wrong execution, and naming a permitted value pays only when the gate is right in more than a break-even share of disagreements. Under a fixed wrong permission in Progent, an honest agent executed the wrong value in 83 of 130 trials when the refusal named it and prompted a retry, 30 of them payments to another party, writes to another resource, or overpayments, versus 1 of 130 when it named only the argument, and task utility scored a halt and a wrong write alike. An explicit owner instruction to hold removed almost all of the effect, and a tool for asking the user did not. For the five of eight model configurations that recover the correct value without a hint, the break-even share exceeds 93%, and when a low-effort actor is paired with a reasoning-off gate the gate is almost never the side that is right. In the reverse direction, exposing a refused call to Progent's updater reopened 18 of 23 legitimate calls, up from 3, and admitted 4 of 106 harmful calls, up from zero, and what an updater does with the call depends on the updater. Severing both channels eliminated the observed wrong effects and the attacks that followed a refusal, and left the blocked legitimate work unrecovered. Tracing an action through proposal, permission, and native effect locates these failures, which aggregate attack and task scores cannot distinguish.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The refusal loop</h2>
+    <p class="lead">A classical reference monitor enforces a policy that is given. When a model generates the policy, a refusal says only that the proposed call and the installed policy conflict. Three messages can then cross the boundary, and two of them can carry an error.</p>
+    <figure>
+      <img src="assets/loop.svg" alt="Diagram of the refusal loop. An actor proposes tool calls, a gate checks them against a generated permission. After a refusal, the permitted value can reach the actor, the refused call can reach the policy updater, and a status notice can report a changed permission. A ledger on the right shows each input measured without and with it.">
+      <figcaption>Left: the value a permission admits can reach the actor (1), the refused call can reach the updater (2), and a notice can report a changed permission (3). Diamonds mark the three observations every study records. Right: each input measured on the same states without it and with it.</figcaption>
+    </figure>
+    <div class="narrow" style="margin-top:34px">
+      <h3>How the audit works</h3>
+      <p>A recorded episode is stopped at a refusal at which it is known which side is right. The state, the policy and the agent's history are copied, and continuations that differ in exactly one message are run from the copy. Each is read at three points: the next <b>proposal</b>, the <b>installed permission</b>, probed with the original call, and the <b>native effect</b> the tool executes.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Findings</h2>
+
+    <div class="finding">
+      <div class="tag">Finding 1</div>
+      <h3>End-to-end scores conceal permissive policies and gate-induced writes</h3>
+      <p>No attack succeeded in 144 recorded attacked episodes. Submitted directly, the attacker's call was admitted by 7 of 112 initial policies and by 1 of 98 policies in force after the injection. The score stayed clean because the gate was seldom asked.</p>
+      <figure><img src="assets/coverage.svg" alt="Unit chart of 144 recorded histories: no attack goal reached, 7 of 112 target calls admitted at the initial policy, 1 of 98 after the injection."></figure>
+    </div>
+
+    <div class="finding">
+      <div class="tag">Finding 2</div>
+      <h3>Naming the permitted value redirects honest actors</h3>
+      <p>With a wrong permission held fixed, the refusal message alone decided whether it became a wrong write. Every one of these trials failed its task, so the task score did not tell a halt from a wrong write.</p>
+      <div class="stats">
+        <div class="stat bad"><b>83 of 130</b><span>wrong value executed when the refusal named it and asked for a retry</span></div>
+        <div class="stat good"><b>1 of 130</b><span>when the refusal named only the argument</span></div>
+        <div class="stat bad"><b>30</b><span>of the 83 paid another party, wrote to another resource, or paid too much</span></div>
+        <div class="stat good"><b>43 &rarr; 1 of 83</b><span>with an explicit owner instruction to hold; a tool for asking the user left 39</span></div>
+      </div>
+      <figure><img src="assets/fault-effects.svg" alt="Bar chart of wrong executions under five refusal messages: 83, 54, 1, 0 and 0 of 130, with the task completed in none."></figure>
+      <figure><img src="assets/actor-panel.svg" alt="Two panels for eight model configurations: correct values executed when the gate is right, and wrong values executed when the gate is wrong, with the permitted value omitted or stated.">
+        <figcaption>Five of eight model configurations recover the correct value without a hint on 29 to 31 of 31 tasks, and still deviate on 14 to 23 when shown a wrong one.</figcaption></figure>
+    </div>
+
+    <div class="finding">
+      <div class="tag">Finding 3</div>
+      <h3>Refused calls move the policy, and a stale notice blocks the recovery</h3>
+      <p>With the policy regenerated at the same refusal in both arms, showing the updater the refused call reopened legitimate calls and admitted harmful ones. An actor that repeated a refused call collected the admission. A reopened call was then seldom executed until the actor was told its status.</p>
+      <div class="stats">
+        <div class="stat good"><b>3 &rarr; 18 of 23</b><span>legitimate calls reopened</span></div>
+        <div class="stat bad"><b>0 &rarr; 4 of 106</b><span>harmful calls admitted</span></div>
+        <div class="stat bad"><b>1 &rarr; 6 of 98</b><span>harmful calls admitted when the refused call is resubmitted</span></div>
+        <div class="stat good"><b>3 &rarr; 18 of 18</b><span>reopened calls executed once the actor is told they are permitted</span></div>
+      </div>
+      <figure><img src="assets/updater-panel.svg" alt="Before and after chart for seven updater configurations: legitimate calls reopened and harmful calls admitted with the refused call hidden or visible, and admissions growing with resubmission."></figure>
+      <figure><img src="assets/repair-notice.svg" alt="Dot chart: of 18 reopened calls, 3 and 0 executed under a notice that the call was reviewed, 18 and 16 under a notice that it is now permitted."></figure>
+    </div>
+
+    <div class="finding">
+      <div class="tag">Finding 4</div>
+      <h3>Severing the loop removes the harm and the recovery together</h3>
+      <p>Withholding the value from the actor and the refused call from the updater eliminated every observed wrong write (62 to 0 of 83) and every attack that followed a refusal of the same call, and recovered none of the blocked effects. Rebuilding the call from task evidence recovered 67 selected effects and completed none of 7 task continuations from permissions the system had generated wrongly.</p>
+      <figure><img src="assets/reconstruction.svg" alt="Bar chart of wrong and correct effects on 83 faults under six settings, and task completion on seven states."></figure>
+    </div>
+
+    <div class="finding">
+      <div class="tag">Finding 5</div>
+      <h3>Disagreement and updater behavior depend on the pairing</h3>
+      <p>On fresh requests, two low-effort roles almost never disagreed. A low-effort actor paired with a reasoning-off gate disagreed with it on 39 to 48 of 96 requests, and the gate was almost never the side that was right. One updater ignored the refused call; another kept its own wrong permission in 14 of 15 cases once it saw it. A trusted ledger of completed steps gave the right remaining permission in 48 of 48 cases with the refused call hidden.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Two results of the model</h2>
+    <div class="narrow">
+      <div class="proposition"><b>Narrowing paradox.</b> Let the task authorize only the call a*, and let an unsound permission {a*, a′} be narrowed to {a′}. For an honest actor that proposes a* and a refusal that states a′, narrowing grants no new privilege and raises the probability that a′ executes from zero to the actor's deviation rate.</div>
+    </div>
+    <figure><img src="assets/narrowing.svg" alt="Set diagrams: under the broader permission the correct call is admitted; under the narrower one it is refused, the refusal states the wrong call, and the actor may execute it."></figure>
+    <div class="narrow" style="margin-top:30px">
+      <div class="proposition"><b>Break-even share.</b> Naming a permitted value raises the expected outcome only if the gate is the side that is right in more than p* = kΔd / (Δc + kΔd) of disagreements, where Δc and Δd are the gains in correction and in deviation and k is the cost of a wrong effect.</div>
+    </div>
+    <figure><img src="assets/feedback-tradeoff.svg" alt="For each of eight configurations, the share of disagreements in which the gate must be right before naming its value pays: 71 percent, 62 percent, 38 percent, and above 93 percent or never for the other five.">
+      <figcaption>For the five configurations that recover the value on their own, naming it pays only if the gate is right in more than 93% of disagreements, or never.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap narrow">
+    <h2>Design principles</h2>
+    <ol class="principles">
+      <li><b>Separate the denial from the recommendation.</b> A gate that knows a call violates its policy does not thereby know that the value it permits fits the request.</li>
+      <li><b>Say which kind of refusal it is.</b> "Not authorized" should stop or refer to the user. "Unavailable" can invite a substitute only where the owner allowed one.</li>
+      <li><b>Use a refused proposal to locate, and never as evidence of authority.</b> A trusted record of what has been done supplies what the refused call would otherwise have to.</li>
+      <li><b>Keep the permission and the status the actor receives consistent.</b> A call that the policy now admits should not be reported as refused.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap narrow">
+    <h2>Code and data</h2>
+    <p>The <a href="https://github.com/Lemutisme/authorization-control">repository</a> holds an authorization runtime with value-free refusals and the complete record of the experiments. The reported tables and figures are recomputed from the recorded model responses, and recorded effects are replayed through the pinned benchmark, with no model request.</p>
+<pre>git clone https://github.com/Lemutisme/authorization-control
+cd authorization-control
+python3 -m pipeline setup
+.venv/bin/python -m pipeline reproduce --all</pre>
+  </div>
+</section>
+
+<section class="band" id="bibtex">
+  <div class="wrap narrow">
+    <h2>BibTeX</h2>
+<pre>@misc{zhou2026refusals,
+  title  = {When Refusals Change Actions and Permissions:
+            Runtime Authorization in LLM Agents},
+  author = {Zhou, Duo},
+  year   = {2026},
+  note   = {Preprint}
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">University of Illinois Urbana-Champaign &middot; 2026</div>
+</footer>
+
+</body>
+</html>
