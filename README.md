@@ -1,7 +1,7 @@
 # Authorization Control
 
 Tool-call authorization for LLM agents, and the complete experiment record of the paper
-**When Refusals Change Actions and Permissions: Runtime Authorization in LLM Agents**.
+**The Refusal Loop: When Enforcement Undermines Authorization in LLM Agents**.
 
 The repository has two parts that can be used independently.
 
