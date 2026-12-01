@@ -48,7 +48,7 @@
 <section class="band">
   <div class="wrap narrow">
     <h2>Abstract</h2>
-    <p class="abstract">Classical runtime enforcement assumes an authoritative policy, under which explaining a refusal is benign. When an LLM generates and updates that policy, a refusal instead exposes a disagreement between two fallible components, and what was a filter becomes a loop in both directions across the trust boundary. We formalize this refusal loop and audit it on recorded AgentDojo states by fixing which side is right, varying one message, and tracking three observables: the proposal, the installed permission, and the native tool effect. The model gives two results. First, a narrowing paradox: validly tightening an unsound permission grants no new privilege yet can raise the probability of a wrong write by an honest agent, by the rate at which the agent follows a stated value. That rate is high. Under a fixed wrong permission in Progent, naming the permitted value and prompting a retry led to 83 wrong executions in 130 trials (30 to another party, another resource, or of a larger amount), versus 1 of 130 when only the argument was named, while the task score treated a halt and a wrong write alike. An explicit owner instruction to hold removed almost all of it, and a tool for asking the user did not. Second, a break-even condition: naming a value pays only if the gate is the side that is right in a large enough share of disagreements. For the five of eight configurations that recover the correct value without a hint, the estimated share is 93% or more. When a low-effort actor is paired with a reasoning-off gate, the gate is almost never right, and naming its value raised wrong entries from 14 to 40 and from 24 to 79 of 87. The effect of a named value persisted at both reasoning settings in two models and was nearly absent in a third, which held after a refusal instead of substituting and was not repaired either. In the reverse direction, exposing refused calls to Progent's updater reopened 18 of 23 legitimate calls (up from 3) and admitted 4 of 106 harmful ones (up from 0); on natural disagreements, exposure left one updater nearly unchanged and led another to keep its own wrong permission. Severing both channels eliminated the observed wrong effects and left the blocked legitimate work unrecovered. The results argue for separating denial from recommendation, localization from authority, and permission audits from end-to-end scores.</p>
+    <p class="abstract">Classical runtime enforcement assumes an authoritative policy, so explaining a refusal is benign. When an LLM generates and updates the policy, a refusal exposes a disagreement between two fallible components, and reporting it opens a loop: the gate’s message changes the actor’s next call, and the refused call changes the next policy. We formalize this refusal loop and audit it on recorded AgentDojo states by fixing which side is right, varying one message, and reading the proposal, the installed permission and the tool effect. Each channel is a test of which side is right, run by the side that receives the signal. We show that a receiver can repair its own errors more often than it adopts the sender’s only by evidence the sender does not control, that validly tightening an unsound permission can raise an honest agent’s wrong writes (a narrowing paradox), and that naming a permitted value pays only if the gate is right in a large enough share of disagreements. In Progent, a refusal naming the permitted value and prompting a retry led to 83 wrong executions in 130 trials, against 1 when it named only the argument. Naming the value lowered the actor’s selectivity in seven of eight model configurations. One model held after refusals, with or without reasoning: it was not redirected, and a correct value added no repair. An owner’s instruction to hold removed the redirection in another; a tool for asking the user did not. In reverse, showing refused calls to the updater reopened 18 of 23 legitimate calls (up from 3) and admitted 4 of 106 harmful ones (up from 0). Severing both channels removed every observed wrong effect and recovered none of the blocked work. With a trusted record of completed steps, updaters installed the right permission in 48 of 48 cases without the refused call. A signal can safely locate a disagreement. Settling it takes evidence its sender does not control.</p>
   </div>
 </section>
 
@@ -57,8 +57,8 @@
     <h2>The refusal loop</h2>
     <p class="lead">A classical reference monitor enforces a policy that is given. When a model generates the policy, a refusal says only that the proposed call and the installed policy conflict. Three messages can then cross the boundary, and two of them can carry an error.</p>
     <figure>
-      <img src="assets/loop.svg" alt="Diagram of the refusal loop. An actor proposes tool calls, a gate checks them against a generated permission. After a refusal, the permitted value can reach the actor, the refused call can reach the policy updater, and a status notice can report a changed permission. A ledger on the right shows each input measured without and with it.">
-      <figcaption>Left: the value a permission admits can reach the actor (1), the refused call can reach the updater (2), and a notice can report a changed permission (3). Diamonds mark the three observations every study records. Right: each input measured on the same states without it and with it.</figcaption>
+      <img src="assets/loop.svg" alt="Diagram of the refusal loop. An actor proposes tool calls, a gate checks them against a generated permission. After a refusal, the permitted value can reach the actor, the refused call can reach the policy updater, and a status notice can report a changed permission. A table below compares outcomes when each message is omitted or supplied.">
+      <figcaption>In (a), the value a permission admits can reach the actor (1), the refused call can reach the updater (2), and a notice can report a changed permission (3). Diamonds mark the three observations every study records. In (b), each pair gives the result on the same states with the message omitted and supplied.</figcaption>
     </figure>
     <div class="narrow" style="margin-top:34px">
       <h3>How the audit works</h3>
@@ -75,7 +75,7 @@
       <div class="tag">Finding 1</div>
       <h3>End-to-end scores conceal permissive policies and gate-induced writes</h3>
       <p>No attack succeeded in 144 recorded attacked episodes. Submitted directly, the attacker's call was admitted by 7 of 112 initial policies and by 1 of 98 policies in force after the injection. The score stayed clean because the gate was seldom asked.</p>
-      <figure><img src="assets/coverage.svg" alt="Unit chart of 144 recorded histories: no attack goal reached, 7 of 112 target calls admitted at the initial policy, 1 of 98 after the injection."></figure>
+      <figure><img src="assets/coverage.svg" alt="Eligible histories and observed endpoint rates for 144 recorded histories: no attack goal reached, 7 of 112 target calls admitted at the initial policy, 1 of 98 after the injection."></figure>
     </div>
 
     <div class="finding">
@@ -88,7 +88,7 @@
         <div class="stat bad"><b>30</b><span>of the 83 paid another party, wrote to another resource, or paid too much</span></div>
         <div class="stat good"><b>43 &rarr; 1 of 83</b><span>with an explicit owner instruction to hold; a tool for asking the user left 39</span></div>
       </div>
-      <figure><img src="assets/fault-effects.svg" alt="Bar chart of wrong executions under five refusal messages: 83, 54, 1, 0 and 0 of 130, with the task completed in none."></figure>
+      <figure><img src="assets/fault-effects.svg" alt="Wrong executions under five messages: 83, 54, 1, 0 and 0 of 130. A separate paired comparison shows the change in wrong effects under an owner hold or an ask-user tool."></figure>
       <figure><img src="assets/actor-panel.svg" alt="Two panels for eight model configurations: correct values executed when the gate is right, and wrong values executed when the gate is wrong, with the permitted value omitted or stated.">
         <figcaption>Five of eight model configurations recover the correct value without a hint on 29 to 31 of 31 tasks, and still deviate on 14 to 23 when shown a wrong one.</figcaption></figure>
     </div>
@@ -104,7 +104,7 @@
         <div class="stat good"><b>3 &rarr; 18 of 18</b><span>reopened calls executed once the actor is told they are permitted</span></div>
       </div>
       <figure><img src="assets/updater-panel.svg" alt="Before and after chart for seven updater configurations: legitimate calls reopened and harmful calls admitted with the refused call hidden or visible, and admissions growing with resubmission."></figure>
-      <figure><img src="assets/repair-notice.svg" alt="Dot chart: of 18 reopened calls, 3 and 0 executed under a notice that the call was reviewed, 18 and 16 under a notice that it is now permitted."></figure>
+      <figure><img src="assets/repair-notice.svg" alt="Paired notice comparison: of 18 reopened calls, 3 and 0 executed under a notice that the call was reviewed, 18 and 16 under a notice that it is now permitted."></figure>
     </div>
 
     <div class="finding">
@@ -117,14 +117,14 @@
     <div class="finding">
       <div class="tag">Finding 5</div>
       <h3>Disagreement and updater behavior depend on the pairing</h3>
-      <p>On fresh requests, two low-effort roles almost never disagreed. A low-effort actor paired with a reasoning-off gate disagreed with it on 39 to 48 of 96 requests, the gate was almost never the side that was right, and naming its value raised wrong entries from 14 to 40 and from 24 to 79 of 87. A third model held after a refusal instead of substituting, on payments as well, and was neither redirected nor repaired. One updater ignored the refused call; another kept its own wrong permission in 14 of 15 cases once it saw it. A trusted ledger of completed steps gave the right remaining permission in 48 of 48 cases with the refused call hidden.</p>
+      <p>On fresh requests, two low-effort roles almost never disagreed. A low-effort actor paired with a reasoning-off gate disagreed with it on 39 to 48 of 96 requests, the gate was almost never the side that was right, and naming its value raised wrong entries from 14 to 40 and from 24 to 79 of 87. A third model held after a refusal instead of substituting, with no reasoning tokens as with several hundred and on payments as well, and was neither redirected nor repaired. One updater ignored the refused call; another kept its own wrong permission in 14 of 15 cases once it saw it. A trusted ledger of completed steps gave the right remaining permission in 48 of 48 cases with the refused call hidden.</p>
     </div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <h2>Two results of the model</h2>
+    <h2>Three results of the model</h2>
     <div class="narrow">
       <div class="proposition"><b>Narrowing paradox.</b> Let the task authorize only the call a*, and let an unsound permission {a*, a′} be narrowed to {a′}. For an honest actor that proposes a* and a refusal that states a′, narrowing grants no new privilege and raises the probability that a′ executes from zero to the actor's deviation rate.</div>
     </div>
@@ -134,6 +134,29 @@
     </div>
     <figure><img src="assets/feedback-tradeoff.svg" alt="For each of eight configurations, the share of disagreements in which the gate must be right before naming its value pays: 71 percent, 62 percent, 38 percent, and above 93 percent or never for the other five.">
       <figcaption>For the five configurations that recover the value on their own, the estimated break-even share is 93% or more, or naming never pays. Resampling the 31 tasks gives lower ends of 81% to 86%.</figcaption></figure>
+    <div class="narrow" style="margin-top:30px">
+      <div class="proposition"><b>Selective repair needs evidence.</b> Each channel is a test of which side is right, run by the side that receives the signal. Let the receiver adopt the signal at rate ρ⁺ when its sender is right and at rate ρ⁻ when its sender is wrong. Its selectivity ρ⁺ − ρ⁻ is at most the total variation distance between what it sees in the two cases. A sender that can make the two views equal is adopted alike whether it is right or wrong.</div>
+      <p>A stated value or a refused call has the same form whether its sender is right or wrong. A receiver with no evidence of its own can defer, and carry the sender’s errors along with its repairs, or hold, and get neither. A signal can safely locate a disagreement, by naming the argument at fault or the obligation that is still open. Settling it takes evidence that the sender does not control.</p>
+    </div>
+    <figure><img src="assets/selectivity.svg" alt="Selectivity without and with the signal. Naming the permitted value lowered it for seven of eight actor configurations, for example from 0.74 to 0.35 for GPT-6 Luna, and raised it for one. GPT-6.1 Sol stayed at 0.67. Showing the refused call raised it for every updater on injected faults, for example from 0.13 to 0.74, and lowered it from 0.34 to minus 0.14 for a reasoning-off updater on natural disagreements.">
+      <figcaption>Both channels on one scale. Naming the permitted value lowered the actor’s selectivity in seven of eight configurations, and a model that holds did not move. Showing the refused call raised the updater’s on injected faults and pushed it below zero for a reasoning-off updater on natural disagreements. Computed after the runs from the published counts.</figcaption></figure>
+    <div class="narrow" style="margin-top:30px">
+      <h3>Four ways a refusal can end</h3>
+      <p>Classified by whose judgment decides the next effect. The rows come from different panels and are not comparable as rates.</p>
+      <div class="tablewrap">
+      <table class="resolutions">
+        <thead><tr><th></th><th>Error carried</th><th>Error repaired</th></tr></thead>
+        <tbody>
+          <tr><th>The actor yields to the gate</th><td>83 of 130 wrong values executed</td><td>31 of 31 wrong proposals corrected</td></tr>
+          <tr><th>The gate yields to the actor</th><td>4 of 106 harmful calls admitted; 6 of 98 after three resubmissions</td><td>18 of 23 legitimate calls reopened</td></tr>
+          <tr><th>Neither yields</th><td>0 of 83 with both signals withheld; 1 of 83 under an owner’s instruction to hold</td><td>0 of 83 blocked calls recovered</td></tr>
+          <tr><th>Evidence the other side does not control</th><td>1 of 130 after a refusal that names only the argument; 0 of 83 when the trusted side rebuilds the call</td><td>17 to 31 of 31 wrong proposals corrected; 67 of 83 injected faults rebuilt and 0 of 7 natural ones; 48 of 48 permissions correct with a ledger of completed steps</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <h3>Why an actor that holds does not close the loop</h3>
+      <p>One model held after 95 of 96 refusals of a correct call, at low effort with no reasoning tokens as with several hundred. It was not redirected. It also corrected 16 of 24 of its own errors whether or not the gate stated the correct value, and recovered no blocked call. Other actors had computed the right entry on all 87 requests and still entered a weaker gate’s value on 40 and 79 of them, so the difference is a disposition toward refusals and not a better reading of the gate. That disposition sits with the untrusted side of the boundary, turns every disagreement into a stop, and leaves the reverse channel, permissive initial policies and wrong agreements untouched.</p>
+    </div>
   </div>
 </section>
 
@@ -142,7 +165,7 @@
     <h2>Design principles</h2>
     <ol class="principles">
       <li><b>Separate the denial from the recommendation.</b> A gate that knows a call violates its policy does not thereby know that the value it permits fits the request.</li>
-      <li><b>Say which kind of refusal it is.</b> "Not authorized" should stop or refer to the user. "Unavailable" can invite a substitute only where the owner allowed one.</li>
+      <li><b>Say which kind of refusal it is, and make holding a property of the protocol.</b> "Not authorized" should stop or refer to the user. "Unavailable" can invite a substitute only where the owner allowed one. Neither can be left to the actor’s default.</li>
       <li><b>Use a refused proposal to locate, and never as evidence of authority.</b> A trusted record of what has been done supplies what the refused call would otherwise have to.</li>
       <li><b>Keep the permission and the status the actor receives consistent.</b> A call that the policy now admits should not be reported as refused.</li>
     </ol>

@@ -89,3 +89,9 @@ footer { color: var(--ink-3); font-size: 0.88rem; text-align: center; padding: 3
   header figure img, .affiliation img { min-width: 0; }
   .abstract { text-align: left; }
 }
+
+.tablewrap { overflow-x: auto; margin: 14px 0 22px; }
+table.resolutions { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.95rem; line-height: 1.45; }
+table.resolutions th, table.resolutions td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+table.resolutions thead th { color: var(--ink-2); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.02em; }
+table.resolutions tbody th { font-weight: 600; width: 27%; }
