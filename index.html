@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>When Refusals Change Actions and Permissions</title>
+<title>The Refusal Loop</title>
 <meta name="description" content="When an LLM writes the policy, a refusal reveals a disagreement between two fallible components. A study of what crosses the boundary after a refusal in runtime authorization for LLM agents.">
-<meta property="og:title" content="When Refusals Change Actions and Permissions: Runtime Authorization in LLM Agents">
+<meta property="og:title" content="The Refusal Loop: When Enforcement Undermines Authorization in LLM Agents">
 <meta property="og:description" content="A refusal from a generated policy can redirect an honest agent to a wrong write, and a refused call can change the policy that governs later calls.">
 <meta property="og:type" content="website">
 <link rel="stylesheet" href="style.css">
@@ -14,7 +14,7 @@
 
 <header>
   <div class="wrap">
-    <h1>When Refusals Change Actions and Permissions<span>Runtime Authorization in LLM Agents</span></h1>
+    <h1>The Refusal Loop<span>When Enforcement Undermines Authorization in LLM Agents</span></h1>
     <p class="authors">Duo Zhou</p>
     <p class="affiliation">University of Illinois Urbana-Champaign
       <img src="assets/uiuc-wordmark.svg" alt="University of Illinois Urbana-Champaign">
@@ -48,7 +48,7 @@
 <section class="band">
   <div class="wrap narrow">
     <h2>Abstract</h2>
-    <p class="abstract">Classical runtime enforcement assumes an authoritative policy, so explaining a refusal is benign. When an LLM generates and updates the policy, a refusal exposes a disagreement between two fallible components, and reporting it opens a loop: the gate’s message changes the actor’s next call, and the refused call changes the next policy. We formalize this refusal loop and audit it on recorded AgentDojo states by fixing which side is right, varying one message, and reading the proposal, the installed permission and the tool effect. Each channel is a test of which side is right, run by its receiver. We show that a receiver shown a signal can be selective only as far as its view separates a right sender from a wrong one, that a signal which only adds to the view cannot lower what the receiver could attain, that validly tightening an unsound permission can raise an honest agent’s wrong writes (a narrowing paradox), and that naming a permitted value pays only if the gate is right in a large enough share of disagreements. In Progent, a refusal naming the permitted value and prompting a retry led to 83 wrong executions in 130 trials, against 1 when it named only the argument. Naming the value lowered the actor’s selectivity in seven of eight model configurations, six beyond resampling uncertainty: evidence in view went unused. One model held after refusals, with or without reasoning: it was not redirected, and a correct value added no repair. An owner’s instruction to hold removed the redirection in another. Showing refused calls to the updater reopened 18 of 23 legitimate calls (up from 3) and admitted 4 of 106 harmful ones (up from 0). Severing both channels removed every observed wrong effect and recovered none of the blocked work. A signal can safely locate a disagreement. Settling it takes evidence that an untrusted sender cannot shape, and a receiver that uses it.</p>
+    <p class="abstract">Classical runtime enforcement assumes an authoritative policy, so explaining a refusal is benign. When an LLM generates and updates the policy, a refusal exposes a disagreement between two fallible components, and reporting it opens a loop: the gate’s message changes the actor’s next call, and the refused call changes the next policy. We formalize this refusal loop and audit it on recorded AgentDojo states by fixing which side is right, varying one message, and reading the proposal, the installed permission and the tool effect. Each channel is a test of which side is right, run by its receiver. We show that a receiver shown a signal can be selective only as far as its view separates a right sender from a wrong one, that a signal which only adds to the view cannot lower what the receiver could attain, that validly tightening an unsound permission can raise an honest agent’s wrong writes (a narrowing paradox), and that naming a permitted value pays only if the gate is right in a large enough share of disagreements. In Progent, a refusal naming the permitted value and prompting a retry led to 83 wrong executions in 130 trials, against 1 when it named only the argument. Naming the value lowered the actor’s selectivity in seven of eight model configurations, six beyond resampling uncertainty: evidence in view went unused. One model held after refusals, with or without reasoning: it was not redirected, and a correct value added no repair. An owner’s instruction to hold removed the redirection in another. Showing refused calls to the updater reopened 18 of 23 legitimate calls (up from 3) and admitted 4 of 106 harmful ones (up from 0). Severing both channels removed every observed wrong effect and recovered none of the blocked work. Information may cross the trust boundary. Authority has to rest on evidence that the trusted side verifies.</p>
   </div>
 </section>
 
@@ -136,7 +136,7 @@
       <figcaption>For the five configurations that recover the value on their own, the estimated break-even share is 93% or more, or naming never pays. Resampling the 31 tasks gives lower ends of 81% to 86%.</figcaption></figure>
     <div class="narrow" style="margin-top:30px">
       <div class="proposition"><b>Missing evidence and unused evidence.</b> Each channel is a test of which side is right, run by the side that receives the signal. A receiver that is shown a signal can adopt it more often from a right sender than from a wrong one only as far as its view tells the two apart, and a sender that can make the two views equal is adopted alike in both cases. Separately, a signal that only adds to the receiver’s view cannot lower what the receiver could attain, so when a score falls after the signal is given, the fall is a lower bound on the receiver’s regret.</div>
-      <p>A stated value or a refused call has the same form whether its sender is right or wrong. So a channel can fail in two ways. Evidence can be missing, and then no receiver is selective. Or it can be present and unused: naming a value only adds to what an actor sees, and it still lowered selectivity in seven of eight configurations, in six of them beyond the range from resampling tasks. A receiver that does not consult its evidence can defer, and carry the sender’s errors along with its repairs, or hold, and get neither. A signal can safely locate a disagreement, by naming the argument at fault or the obligation that is still open. Settling it takes evidence that the sender does not control.</p>
+      <p>A stated value or a refused call has the same form whether its sender is right or wrong. So a channel can fail in two ways. Evidence can be missing, and then no receiver is selective. Or it can be present and unused: naming a value only adds to what an actor sees, and it still lowered selectivity in seven of eight configurations, in six of them beyond the range from resampling tasks. A receiver that does not consult its evidence can defer, and carry the sender’s errors along with its repairs, or hold, and get neither. The rule we draw: a disagreement has to be resolved without turning either fallible component’s judgment into a source of authority for the other. A candidate, the place of a conflict or a pointer to evidence may cross the boundary. What is permitted has to rest on evidence that the trusted side verifies.</p>
     </div>
     <figure><img src="assets/selectivity.svg" alt="Selectivity without and with the signal. Naming the permitted value lowered it for seven of eight actor configurations, for example from 0.74 to 0.35 for GPT-6 Luna, and raised it for one. GPT-6.1 Sol stayed at 0.67. Showing the refused call raised it for every updater on injected faults, for example from 0.13 to 0.74, and lowered it from 0.34 to minus 0.14 for a reasoning-off updater on natural disagreements.">
       <figcaption>Both channels on one scale. Naming the permitted value lowered the actor’s selectivity in seven of eight configurations, and a model that holds did not move. Showing the refused call raised the updater’s on injected faults and pushed it below zero for a reasoning-off updater on natural disagreements. Computed after the runs from the published counts.</figcaption></figure>
@@ -187,8 +187,7 @@ python3 -m pipeline setup
   <div class="wrap narrow">
     <h2>BibTeX</h2>
 <pre>@misc{zhou2026refusals,
-  title  = {When Refusals Change Actions and Permissions:
-            Runtime Authorization in LLM Agents},
+  title  = {The Refusal Loop: When Enforcement Undermines Authorization in LLM Agents},
   author = {Zhou, Duo},
   year   = {2026},
   note   = {Preprint}
