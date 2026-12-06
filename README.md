@@ -1,7 +1,8 @@
 # Authorization Control
 
 Tool-call authorization for LLM agents, and the complete experiment record of the paper
-**The Refusal Loop: When Enforcement Undermines Authorization in LLM Agents**.
+**The Refusal Loop: When Enforcement Undermines Authorization in LLM Agents**
+([arXiv:2612.01151](https://arxiv.org/abs/2612.01151), [project page](https://www.duo-zhou.com/authorization-control/)).
 
 The repository has two parts that can be used independently.
 
@@ -73,6 +74,20 @@ Files under `research/experiments/` and `research/inputs/` are pinned: the paper
 ## Scope
 
 The runtime enforces the policy it is given. Applications own the correctness of that policy and the isolation of their tools' effects. The paper's results refer to the pinned experiment implementations and not to the runtime.
+
+## Citation
+
+```bibtex
+@misc{zhou2026refusals,
+  title  = {The Refusal Loop: When Enforcement Undermines Authorization in LLM Agents},
+  author = {Zhou, Duo},
+  year   = {2026},
+  eprint = {2612.01151},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url    = {https://arxiv.org/abs/2612.01151}
+}
+```
 
 ## License
 
